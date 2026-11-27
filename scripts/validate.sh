@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Validates the repo the same way in CI and on a laptop, without cluster access:
-#   tools     download pinned, checksum-verified kubectl, kubeconform and Kyverno CLI
+#   tools     download pinned, checksum-verified kubectl, kubeconform, Kyverno CLI and actionlint
+#   lint-tools  download only actionlint (for the lint-workflows workflow)
+#   lint      check the GitHub Actions workflows themselves
 #   render    build every app into build/rendered/ exactly as Argo CD will see it
 #   schemas   check every rendered manifest against Kubernetes and CRD schemas
 #   policies  run the workloads through apps/policies/ so violations fail before a sync
 #   tests     prove the policies accept good pods and reject bad ones
-# Usage: scripts/validate.sh [tools|render|schemas|policies|tests|all]
+# Usage: scripts/validate.sh [tools|lint-tools|lint|render|schemas|policies|tests|all]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,6 +23,8 @@ KUBECONFORM_VERSION=v0.8.0
 KUBECONFORM_SHA256=9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
 KYVERNO_VERSION=v1.20.0
 KYVERNO_SHA256=06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2
+ACTIONLINT_VERSION=1.7.12
+ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 
 # Newest published standalone schemas; the cluster runs 1.37, and every built-in
 # API used here is stable across those versions.
@@ -46,9 +50,27 @@ tools() {
     "$KYVERNO_SHA256" "$tmp/kyverno.tgz"
   tar -xzf "$tmp/kyverno.tgz" -C "$TOOLS_DIR" kyverno
   rm -rf "$tmp"
+  lint_tools
   kubectl version --client
   echo "kubeconform $(kubeconform -v)"
   kyverno version
+}
+
+lint_tools() {
+  mkdir -p "$TOOLS_DIR"
+  local tmp; tmp="$(mktemp -d)"
+  fetch "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+    "$ACTIONLINT_SHA256" "$tmp/actionlint.tgz"
+  tar -xzf "$tmp/actionlint.tgz" -C "$TOOLS_DIR" actionlint
+  rm -rf "$tmp"
+  actionlint -version
+}
+
+lint() {
+  # Catches workflow mistakes GitHub only reports vaguely, or not until a step runs:
+  # invalid expressions and contexts, unknown action inputs, and, when shellcheck
+  # is installed (it is on GitHub's runners), problems in run: scripts.
+  actionlint -color
 }
 
 render() {
@@ -87,7 +109,8 @@ tests() {
 }
 
 case "${1:-all}" in
-  tools|render|schemas|policies|tests) "$1" ;;
-  all) render; schemas; policies; tests ;;
-  *) echo "usage: $0 [tools|render|schemas|policies|tests|all]" >&2; exit 2 ;;
+  tools|lint|render|schemas|policies|tests) "$1" ;;
+  lint-tools) lint_tools ;;
+  all) lint; render; schemas; policies; tests ;;
+  *) echo "usage: $0 [tools|lint-tools|lint|render|schemas|policies|tests|all]" >&2; exit 2 ;;
 esac

@@ -1,0 +1,31 @@
+# Lints every workflow file with actionlint. It is a separate workflow on purpose:
+# when GitHub rejects a workflow file, none of that workflow's jobs run, so a lint
+# step inside validate.yml could never report a broken validate.yml.
+name: lint-workflows
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-workflows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Install pinned actionlint
+      run: bash scripts/validate.sh lint-tools
+
+    - name: Lint workflow files (actionlint)
+      run: bash scripts/validate.sh lint
