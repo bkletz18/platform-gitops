@@ -8,6 +8,7 @@ resources:
 - deployment.yaml
 - service.yaml
 - networkpolicies.yaml
+- servicemonitor.yaml
 configMapGenerator:
 - name: app-config
   literals:

@@ -9,6 +9,7 @@ spec:
   selector:
     app: api
   ports:
-  - port: 80            # what in-cluster clients call
+  - name: http
+    port: 80          # what in-cluster clients call
     targetPort: 8000  # what the container listens on
     protocol: TCP
