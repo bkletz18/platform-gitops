@@ -1,0 +1,44 @@
+# Loaded into Grafana automatically by the dashboard sidecar (label grafana_dashboard)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: workorders-dashboard
+  labels:
+    grafana_dashboard: "1"
+data:
+  workorders.json: |
+    {
+      "uid": "workorders",
+      "title": "Work Orders",
+      "schemaVersion": 39,
+      "refresh": "10s",
+      "time": { "from": "now-30m", "to": "now" },
+      "panels": [
+        {
+          "id": 1, "type": "stat", "title": "Work orders created",
+          "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "refId": "A", "expr": "sum(workorders_created_total)" }]
+        },
+        {
+          "id": 2, "type": "stat", "title": "API pods up",
+          "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "refId": "A", "expr": "sum(up{namespace=\"workorders\", service=\"api\"})" }]
+        },
+        {
+          "id": 3, "type": "timeseries", "title": "Requests per second by endpoint and status",
+          "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "refId": "A", "legendFormat": "{{handler}} {{status}}",
+            "expr": "sum by (handler, status) (rate(http_requests_total{namespace=\"workorders\"}[1m]))" }]
+        },
+        {
+          "id": 4, "type": "timeseries", "title": "p95 latency by endpoint (seconds)",
+          "gridPos": { "x": 12, "y": 0, "w": 12, "h": 13 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "refId": "A", "legendFormat": "{{handler}}",
+            "expr": "histogram_quantile(0.95, sum by (le, handler) (rate(http_request_duration_seconds_bucket{namespace=\"workorders\"}[5m])))" }]
+        }
+      ]
+    }

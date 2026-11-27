@@ -1,0 +1,25 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: workorders-alerts
+spec:
+  groups:
+  - name: workorders
+    rules:
+    # No healthy api pod is being scraped: the app is down
+    - alert: WorkordersDown
+      expr: absent(up{namespace="workorders", service="api"} == 1)
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "Work-order API is down: no healthy pods are being scraped"
+    # A burst of rejected requests (mostly invalid API keys): a misconfigured client,
+    # or someone guessing keys
+    - alert: WorkordersAuthFailures
+      expr: sum(rate(http_requests_total{namespace="workorders", handler="/orders", status="4xx"}[2m])) > 0.2
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "Unusual rate of rejected requests on /orders"
