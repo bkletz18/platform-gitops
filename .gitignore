@@ -1,0 +1,3 @@
+# Output and tool downloads from scripts/validate.sh
+build/
+.tools/

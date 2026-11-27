@@ -1,0 +1,37 @@
+# Catches broken or non-compliant manifests before Argo CD syncs them.
+# CI only reads the repo: Argo CD pulls changes into the cluster, so no
+# cluster credentials exist here.
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Install pinned tools
+      run: bash scripts/validate.sh tools
+
+    - name: Render manifests
+      run: bash scripts/validate.sh render
+
+    - name: Validate schemas (kubeconform)
+      run: bash scripts/validate.sh schemas
+
+    - name: Check workloads against cluster policies (Kyverno)
+      run: bash scripts/validate.sh policies
