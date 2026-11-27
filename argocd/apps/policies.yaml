@@ -1,0 +1,18 @@
+# Cluster-scoped Kyverno policies, so there is no destination namespace
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: policies
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/bkletz18/platform-gitops.git
+    targetRevision: main
+    path: apps/policies
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

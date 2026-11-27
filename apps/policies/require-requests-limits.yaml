@@ -1,0 +1,29 @@
+# Every container must set CPU and memory requests and limits,
+# so one workload can't starve the others on a node.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-requests-limits
+spec:
+  validationActions: [Audit]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [pods]
+    namespaceSelector:
+      matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: NotIn
+        values: [kube-system, kyverno, argocd, local-path-storage, monitoring]
+  validations:
+  - message: "CPU and memory requests and limits are required on every container."
+    expression: >-
+      object.spec.containers.all(c,
+        has(c.resources) && has(c.resources.requests) && has(c.resources.limits) &&
+        'cpu' in c.resources.requests && 'memory' in c.resources.requests &&
+        'cpu' in c.resources.limits && 'memory' in c.resources.limits)

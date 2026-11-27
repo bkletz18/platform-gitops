@@ -1,0 +1,26 @@
+# Pods must declare that they run as a non-root user, limiting the damage
+# if a container is compromised.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-non-root
+spec:
+  validationActions: [Audit]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [pods]
+    namespaceSelector:
+      matchExpressions:
+      - key: kubernetes.io/metadata.name
+        operator: NotIn
+        values: [kube-system, kyverno, argocd, local-path-storage, monitoring]
+  validations:
+  - message: "Pods must set securityContext.runAsNonRoot to true."
+    expression: >-
+      object.spec.?securityContext.?runAsNonRoot.orValue(false) == true
