@@ -1,0 +1,6 @@
+# Dedicated identity for the api, with no RBAC permissions: the pod does not
+# mount a service account token because the app never calls the Kubernetes API.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: workorders-api
