@@ -1,0 +1,8 @@
+# Argo CD itself is the one component Argo CD can't install, so it is pinned here
+# and applied by bootstrap.sh. After that, Argo CD manages everything else from Git.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+- namespace.yaml
+- https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.3/manifests/install.yaml
