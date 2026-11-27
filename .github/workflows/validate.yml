@@ -35,3 +35,6 @@ jobs:
 
     - name: Check workloads against cluster policies (Kyverno)
       run: bash scripts/validate.sh policies
+
+    - name: Test the policies (Kyverno)
+      run: bash scripts/validate.sh tests

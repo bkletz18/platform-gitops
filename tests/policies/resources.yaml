@@ -1,0 +1,39 @@
+# Fixtures for the policy tests in kyverno-test.yaml. These are never deployed:
+# Argo CD only syncs apps/ and argocd/, so nothing under tests/ reaches the cluster.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: compliant
+  namespace: default
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+  containers:
+  - name: app
+    image: nginxinc/nginx-unprivileged:1.27
+    resources:
+      requests: {cpu: 50m, memory: 64Mi}
+      limits: {cpu: 100m, memory: 128Mi}
+---
+# Breaks all three rules: a floating tag, root by default, no requests or limits
+apiVersion: v1
+kind: Pod
+metadata:
+  name: non-compliant
+  namespace: default
+spec:
+  containers:
+  - name: app
+    image: nginx:latest
+---
+# Same violations, but in a platform namespace the policies deliberately exclude
+apiVersion: v1
+kind: Pod
+metadata:
+  name: platform-pod
+  namespace: kube-system
+spec:
+  containers:
+  - name: app
+    image: nginx:latest

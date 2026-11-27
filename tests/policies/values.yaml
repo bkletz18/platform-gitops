@@ -1,0 +1,11 @@
+# The CLI has no cluster to read namespace labels from, so supply the
+# automatic kubernetes.io/metadata.name label the policies select on.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Values
+namespaceSelector:
+- name: default
+  labels:
+    kubernetes.io/metadata.name: default
+- name: kube-system
+  labels:
+    kubernetes.io/metadata.name: kube-system

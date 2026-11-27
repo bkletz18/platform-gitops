@@ -1,0 +1,60 @@
+# Proves the policies in apps/policies/ accept a compliant pod, reject a
+# non-compliant one with every rule, and leave platform namespaces alone.
+# Run with: kyverno test tests/policies
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: workload-policies
+policies:
+- ../../apps/policies/disallow-latest-tag.yaml
+- ../../apps/policies/require-non-root.yaml
+- ../../apps/policies/require-requests-limits.yaml
+resources:
+- resources.yaml
+variables: values.yaml
+results:
+- policy: disallow-latest-tag
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [default/compliant]
+  result: pass
+- policy: require-non-root
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [default/compliant]
+  result: pass
+- policy: require-requests-limits
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [default/compliant]
+  result: pass
+- policy: disallow-latest-tag
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [default/non-compliant]
+  result: fail
+- policy: require-non-root
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [default/non-compliant]
+  result: fail
+- policy: require-requests-limits
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [default/non-compliant]
+  result: fail
+- policy: disallow-latest-tag
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [kube-system/platform-pod]
+  result: skip
+- policy: require-non-root
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [kube-system/platform-pod]
+  result: skip
+- policy: require-requests-limits
+  isValidatingPolicy: true
+  kind: Pod
+  resources: [kube-system/platform-pod]
+  result: skip

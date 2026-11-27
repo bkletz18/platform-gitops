@@ -4,7 +4,8 @@
 #   render    build every app into build/rendered/ exactly as Argo CD will see it
 #   schemas   check every rendered manifest against Kubernetes and CRD schemas
 #   policies  run the workloads through apps/policies/ so violations fail before a sync
-# Usage: scripts/validate.sh [tools|render|schemas|policies|all]
+#   tests     prove the policies accept good pods and reject bad ones
+# Usage: scripts/validate.sh [tools|render|schemas|policies|tests|all]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -81,8 +82,12 @@ policies() {
   kyverno apply apps/policies --resource "$OUT/workorders.yaml" --resource "$OUT/demo.yaml"
 }
 
+tests() {
+  kyverno test tests/policies
+}
+
 case "${1:-all}" in
-  tools|render|schemas|policies) "$1" ;;
-  all) render; schemas; policies ;;
-  *) echo "usage: $0 [tools|render|schemas|policies|all]" >&2; exit 2 ;;
+  tools|render|schemas|policies|tests) "$1" ;;
+  all) render; schemas; policies; tests ;;
+  *) echo "usage: $0 [tools|render|schemas|policies|tests|all]" >&2; exit 2 ;;
 esac
