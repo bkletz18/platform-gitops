@@ -5,7 +5,7 @@ kind: ValidatingPolicy
 metadata:
   name: require-requests-limits
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   autogen:
     podControllers:
       controllers: [deployments, statefulsets, jobs, cronjobs]
